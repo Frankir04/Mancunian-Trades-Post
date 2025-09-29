@@ -5,15 +5,12 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
 import time
-from collections import deque
 import logging
 import asyncio
 from contextlib import asynccontextmanager
 from typing import Dict, Any
 import traceback
 import os
-import json
-from datetime import datetime
 
 # Configure logging first
 logging.basicConfig(
@@ -66,107 +63,25 @@ except ImportError as e:
 if os.environ.get('TESTING') != 'yes':
     Base.metadata.create_all(bind=engine)
 
-# Import secure components
-from .secure_database import secure_db
-from .zero_day_defense import zero_day_defense
-
-"""Application lifecycle with timing metrics"""
-
-# Enhanced startup and shutdown events with instrumentation
+# Startup and shutdown events
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    startup_started = time.time()
-    steps: list[dict[str, Any]] = []
+    # Startup
+    logger.info("Mancunian Trades API starting up...")
+    yield
+    # Shutdown
+    logger.info("Mancunian Trades API shutting down...")
 
-    def record(step: str, started_at: float):
-        steps.append({
-            "step": step,
-            "duration_ms": round((time.time() - started_at) * 1000, 2),
-            "finished_at": datetime.utcnow().isoformat()
-        })
-
-    try:
-        logger.info("[STARTUP] Beginning initialization sequence...")
-
-        # Secure DB init
-        t = time.time()
-        secure_db.initialize_database()
-        record("secure_db.initialize_database", t)
-        logger.info("[STARTUP] Secure database initialized")
-
-        # Zero day defense report
-        t = time.time()
-        defense_status = zero_day_defense.get_security_report()
-        record("zero_day_defense.report", t)
-        logger.info(f"[STARTUP] Zero-day defense status captured: {defense_status}")
-
-        # Placeholder for future subsystems (auth cache, message bus, etc.)
-
-        total_ms = round((time.time() - startup_started) * 1000, 2)
-        app.state.startup_metrics = {
-            "status": "ok",
-            "total_ms": total_ms,
-            "completed_at": datetime.utcnow().isoformat(),
-            "steps": steps
-        }
-        logger.info(f"[STARTUP] Completed in {total_ms} ms")
-
-        yield
-
-        # Shutdown metrics
-        logger.info("[SHUTDOWN] Commencing shutdown...")
-        final_report = {
-            "zero_day_defense": zero_day_defense.get_security_report(),
-            "database_health": secure_db.check_database_health(),
-            "shutdown_time": datetime.now().isoformat()
-        }
-        logger.info(f"[SHUTDOWN] Final report: {json.dumps(final_report, indent=2)}")
-        logger.info("[SHUTDOWN] Complete")
-
-    except Exception as e:
-        total_ms = round((time.time() - startup_started) * 1000, 2)
-        app.state.startup_metrics = {
-            "status": "failed",
-            "error": str(e),
-            "total_ms": total_ms,
-            "steps": steps,
-            "failed_at": datetime.utcnow().isoformat()
-        }
-        logger.critical(f"[STARTUP] Critical failure after {total_ms} ms: {e}")
-        raise
-
-# Import custom documentation and security middleware
-from .docs import setup_docs
-from .middleware.security import setup_security_middleware
-
-# Create FastAPI instance with maximum security
+# Create FastAPI instance with enhanced configuration
 app = FastAPI(
     title="Mancunian Trades API",
-    description="Professional trades marketplace API with AI-powered matching and zero-day protection",
-    version="2.1.0",
+    description="Professional trades marketplace API with AI-powered matching",
+    version="2.0.0",
     lifespan=lifespan,
     docs_url="/api/docs",
     redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
-    # Enhanced security configuration
-    swagger_ui_parameters={
-        "syntaxHighlight.theme": "obsidian",
-        "tryItOutEnabled": False,  # Disable try it out in production
-        "displayRequestDuration": True,
-        "filter": True,
-    },
-    root_path_in_servers=False,  # Prevent server information disclosure
+    openapi_url="/api/openapi.json"
 )
-
-# In-memory performance storage
-app.state.request_metrics = deque(maxlen=250)  # recent request timings
-app.state.startup_metrics = {}
-
-# Set up enhanced documentation
-setup_docs(app)
-
-# Set up security middleware
-setup_security_middleware(app)
 
 # Enhanced Security middleware stack
 app.add_middleware(
@@ -174,11 +89,8 @@ app.add_middleware(
     allowed_hosts=[
         "localhost", 
         "127.0.0.1", 
-        "localhost:8000",
-        "127.0.0.1:8000",
         "*.mancuniantrades.com",
-        "mancuniantrades.com",
-        "testserver"  # For testing
+        "mancuniantrades.com"
     ]
 )
 
@@ -187,9 +99,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000", 
-        "http://localhost:3001",  
-        "http://localhost:3002",  
-        "http://localhost:3003",  # Frontend running on 3003
+        "http://localhost:3002", 
         "https://mancuniantrades.com",
         "https://www.mancuniantrades.com"
     ],
@@ -448,6 +358,7 @@ async def login(request: Request, credentials: dict = None):
     """Secure login endpoint with comprehensive protection"""
     async with error_context("login"):
         client_ip = request.client.host if request.client else 'unknown'
+        
         # Check if IP is blocked
         if security_manager.is_ip_blocked(client_ip):
             return error_handler.create_error_response(

@@ -1,78 +1,19 @@
 """
 Advanced Security Module for Mancunian Trades API
-Implements comprehensive security measures with zero-day protection
+Implements comprehensive security measures against common attacks
 """
 
 import hashlib
 import secrets
 import re
 import time
-from typing import Dict, List, Optional, Any, Tuple, Callable
+from typing import Dict, List, Optional, Any
 from datetime import datetime, timedelta
 from collections import defaultdict, deque
-from functools import lru_cache
-from fastapi import HTTPException, Request, Response, Depends
+from fastapi import HTTPException, Request, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import ipaddress
 import logging
-
-# Mock zero day defense for now
-class MockZeroDayDefense:
-    THREAT_THRESHOLD = 0.7
-    CRITICAL_THRESHOLD = 0.9
-    
-    async def analyze_request(self, request: Request) -> float:
-        return 0.0
-    
-    async def analyze_payload(self, payload: str) -> Any:
-        class MockAnalysis:
-            threat_detected = False
-            threat_type = "NONE"
-            confidence = 0.0
-        return MockAnalysis()
-    
-    async def record_attack_pattern(self, request: Request, score: float) -> None:
-        pass
-    
-    async def get_defense_action(self, score: float) -> Dict[str, Any]:
-        return {"block_subnet": False}
-    
-    async def block_subnet(self, ip: str) -> None:
-        pass
-    
-    async def record_threat_pattern(self, ip: str, threat_type: str, request: Request) -> None:
-        pass
-    
-    async def analyze_attack_pattern(self, ip: str, request: Request) -> None:
-        pass
-    
-    async def report_high_confidence_threat(self, ip: str, analysis: Any) -> None:
-        pass
-    
-    async def analyze_token(self, token: str) -> Any:
-        class MockTokenAnalysis:
-            is_suspicious = False
-            threat_score = 0.0
-        return MockTokenAnalysis()
-    
-    async def record_suspicious_token(self, token: str, analysis: Any) -> None:
-        pass
-    
-    async def analyze_websocket_activity(self, user_id: str) -> Any:
-        class MockWSAnalysis:
-            is_suspicious = False
-            anomaly_details = ""
-            requires_restriction = False
-        return MockWSAnalysis()
-
-zero_day_defense = MockZeroDayDefense()
-
-# Configure rate limiter with stricter limits
-RATE_LIMIT_CONFIG = {
-    "POST": 50,      # Limit POST requests
-    "PUT": 30,       # Limit PUT requests
-    "DELETE": 20,    # Limit DELETE requests
-    "GET": 200       # Allow more GET requests
-}
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +23,7 @@ class SecurityManager:
     def __init__(self):
         self.failed_attempts: Dict[str, List[datetime]] = defaultdict(list)
         self.blocked_ips: Dict[str, datetime] = {}
-        self.request_history: Dict[str, deque[datetime]] = defaultdict(lambda: deque(maxlen=100))
+        self.request_history: Dict[str, deque] = defaultdict(lambda: deque(maxlen=100))
         
         # Security configuration
         self.MAX_LOGIN_ATTEMPTS = 5
@@ -91,13 +32,8 @@ class SecurityManager:
         self.RATE_LIMIT_WINDOW = timedelta(minutes=1)
         self.MAX_REQUEST_SIZE = 10 * 1024 * 1024  # 10MB
         
-        # Pre-compiled security patterns for performance
-        self.compiled_patterns = self._compile_security_patterns()
-
-    @lru_cache(maxsize=1)
-    def _compile_security_patterns(self) -> Dict[str, List[re.Pattern[str]]]:
-        """Pre-compile all security regex patterns for performance optimization"""
-        sql_patterns = [
+        # Common attack patterns
+        self.SQL_INJECTION_PATTERNS = [
             r"(\%27)|(\')|(\-\-)|(\%23)|(#)",
             r"((\%3D)|(=))[^\n]*((\%27)|(\')|(\-\-)|(\%3B)|(;))",
             r"w*((\%27)|(\'))((\%6F)|o|(\%4F))((\%72)|r|(\%52))",
@@ -111,7 +47,7 @@ class SecurityManager:
             r"ALTER\s+TABLE"
         ]
         
-        xss_patterns = [
+        self.XSS_PATTERNS = [
             r"<script[^>]*>.*?</script>",
             r"javascript:",
             r"vbscript:",
@@ -124,7 +60,7 @@ class SecurityManager:
             r"<embed[^>]*>.*?</embed>"
         ]
         
-        command_patterns = [
+        self.COMMAND_INJECTION_PATTERNS = [
             r"[;&|`$(){}[\]\\]",
             r"(cat|ls|pwd|id|whoami|uname|wget|curl)",
             r"\.\.\/",
@@ -133,12 +69,6 @@ class SecurityManager:
             r"cmd\.exe",
             r"powershell"
         ]
-        
-        return {
-            'sql': [re.compile(pattern, re.IGNORECASE) for pattern in sql_patterns],
-            'xss': [re.compile(pattern, re.IGNORECASE) for pattern in xss_patterns],
-            'command': [re.compile(pattern) for pattern in command_patterns]
-        }
 
     def is_ip_blocked(self, ip: str) -> bool:
         """Check if IP is currently blocked"""
@@ -149,7 +79,7 @@ class SecurityManager:
             return True
         return False
 
-    def record_failed_attempt(self, ip: str) -> None:
+    def record_failed_attempt(self, ip: str):
         """Record failed authentication attempt"""
         now = datetime.now()
         self.failed_attempts[ip] = [
@@ -179,38 +109,36 @@ class SecurityManager:
         return True
 
     def detect_sql_injection(self, text: str) -> bool:
-        """Detect potential SQL injection attempts using pre-compiled patterns"""
+        """Detect potential SQL injection attempts"""
         if not text:
             return False
             
-        sql_patterns = self.compiled_patterns['sql']
-        for pattern in sql_patterns:
-            if pattern.search(text):
-                logger.warning(f"SQL injection attempt detected: {pattern.pattern}")
+        text_lower = text.lower()
+        for pattern in self.SQL_INJECTION_PATTERNS:
+            if re.search(pattern, text_lower, re.IGNORECASE):
+                logger.warning(f"SQL injection attempt detected: {pattern}")
                 return True
         return False
 
     def detect_xss(self, text: str) -> bool:
-        """Detect potential XSS attempts using pre-compiled patterns"""
+        """Detect potential XSS attempts"""
         if not text:
             return False
             
-        xss_patterns = self.compiled_patterns['xss']
-        for pattern in xss_patterns:
-            if pattern.search(text):
-                logger.warning(f"XSS attempt detected: {pattern.pattern}")
+        for pattern in self.XSS_PATTERNS:
+            if re.search(pattern, text, re.IGNORECASE):
+                logger.warning(f"XSS attempt detected: {pattern}")
                 return True
         return False
 
     def detect_command_injection(self, text: str) -> bool:
-        """Detect potential command injection attempts using pre-compiled patterns"""
+        """Detect potential command injection attempts"""
         if not text:
             return False
             
-        command_patterns = self.compiled_patterns['command']
-        for pattern in command_patterns:
-            if pattern.search(text):
-                logger.warning(f"Command injection attempt detected: {pattern.pattern}")
+        for pattern in self.COMMAND_INJECTION_PATTERNS:
+            if re.search(pattern, text):
+                logger.warning(f"Command injection attempt detected: {pattern}")
                 return True
         return False
 
@@ -242,9 +170,9 @@ class SecurityManager:
         pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         return re.match(pattern, email) is not None
 
-    def validate_password_strength(self, password: str) -> Tuple[bool, List[str]]:
+    def validate_password_strength(self, password: str) -> tuple[bool, List[str]]:
         """Validate password strength"""
-        errors: List[str] = []
+        errors = []
         
         if len(password) < 8:
             errors.append("Password must be at least 8 characters long")
@@ -267,7 +195,7 @@ class SecurityManager:
         """Generate cryptographically secure token"""
         return secrets.token_urlsafe(length)
 
-    def hash_password(self, password: str, salt: Optional[str] = None) -> Tuple[str, str]:
+    def hash_password(self, password: str, salt: str = None) -> tuple[str, str]:
         """Hash password with salt"""
         if salt is None:
             salt = secrets.token_hex(32)
@@ -345,7 +273,7 @@ class SecurityManager:
             logger.error(f"Token verification error: {str(e)}")
             return None
     
-    def generate_jwt_token(self, user_data: Dict[str, Any]) -> str:
+    def generate_jwt_token(self, user_data: dict) -> str:
         """Generate JWT token for user (mock implementation)"""
         # In production, use proper JWT library like python-jose
         timestamp = int(time.time())
@@ -366,54 +294,25 @@ class SecurityMiddleware:
     def __init__(self):
         self.security = security_manager
 
-    async def __call__(self, request: Request, call_next: Callable[[Request], Any]) -> Response:
-        """Process security checks with zero-day protection"""
+    async def __call__(self, request: Request, call_next):
+        """Process security checks on incoming requests"""
         client_ip = self.get_client_ip(request)
-        request_id = str(secrets.token_hex(8))
         
         try:
-            # Enhanced logging for security audit
-            logger.info(f"Request {request_id} from {client_ip}: {request.method} {request.url.path}")
-            
             # Check if IP is blocked
             if self.security.is_ip_blocked(client_ip):
-                logger.warning(f"Blocked IP attempted access: {client_ip} (Request ID: {request_id})")
+                logger.warning(f"Blocked IP attempted access: {client_ip}")
                 raise HTTPException(
                     status_code=429,
-                    detail="Access denied. IP temporarily blocked."
+                    detail="Too many failed attempts. IP temporarily blocked."
                 )
             
-            # Enhanced rate limiting
+            # Check rate limiting
             if not self.security.check_rate_limit(client_ip):
-                logger.warning(f"Rate limit exceeded for IP {client_ip} on {request.method} (Request ID: {request_id})")
+                logger.warning(f"Rate limit exceeded for IP: {client_ip}")
                 raise HTTPException(
                     status_code=429,
                     detail="Rate limit exceeded. Please try again later."
-                )
-            
-            # Enhanced zero-day attack prevention with scoring
-            zero_day_score = await zero_day_defense.analyze_request(request)
-            if zero_day_score > zero_day_defense.THREAT_THRESHOLD:
-                logger.critical(
-                    f"Critical zero-day threat detected from {client_ip} "
-                    f"(Request ID: {request_id}, Score: {zero_day_score})"
-                )
-                # Add IP to blocked list with longer duration and report to defense system
-                block_duration = timedelta(days=7 if zero_day_score > zero_day_defense.CRITICAL_THRESHOLD else 1)
-                self.security.blocked_ips[client_ip] = datetime.now() + block_duration
-                
-                # Record attack pattern for future detection
-                await zero_day_defense.record_attack_pattern(request, zero_day_score)
-                
-                # Get defense recommendations
-                defense_action = await zero_day_defense.get_defense_action(zero_day_score)
-                if defense_action.get("block_subnet", False):
-                    # Block entire subnet for severe attacks
-                    await zero_day_defense.block_subnet(client_ip)
-                
-                raise HTTPException(
-                    status_code=403,
-                    detail="Access denied due to security violation."
                 )
             
             # Validate request size
@@ -458,7 +357,7 @@ class SecurityMiddleware:
         
         return request.client.host if request.client else '127.0.0.1'
 
-    def validate_headers(self, request: Request) -> None:
+    def validate_headers(self, request: Request):
         """Validate request headers for security"""
         # Check for malicious User-Agent strings
         user_agent = request.headers.get('user-agent', '').lower()
@@ -475,8 +374,7 @@ class SecurityMiddleware:
         host = request.headers.get('host', '')
         if host and not self.is_valid_host(host):
             # Log for monitoring but don't block in development
-            logger.info(f"Host header: {host} (development mode - allowing)")
-            # TEMPORARILY DISABLED for development/testing
+            logger.info(f"Host header: {host} (development mode)")
             # In production, enable strict validation:
             # raise HTTPException(status_code=400, detail="Invalid host")
 
@@ -494,7 +392,7 @@ class SecurityMiddleware:
         
         return host.lower() in [h.lower() for h in allowed_hosts]
 
-    def add_security_headers(self, response: Response) -> None:
+    def add_security_headers(self, response):
         """Add security headers to response"""
         security_headers = {
             'X-Content-Type-Options': 'nosniff',
@@ -511,62 +409,33 @@ class SecurityMiddleware:
 
 # Security dependency functions
 async def validate_request_data(request: Request):
-    """Validate incoming request data for security threats with zero-day protection"""
+    """Validate incoming request data for security threats"""
     try:
-        client_ip = request.client.host if request.client else 'unknown'
-        
         # Get request body if present
         if request.method in ['POST', 'PUT', 'PATCH']:
             body = await request.body()
             if body:
                 body_text = body.decode('utf-8', errors='ignore')
                 
-                # Enhanced threat detection with zero-day analysis
-                threat_analysis = await zero_day_defense.analyze_payload(body_text)
-                
-                if threat_analysis.threat_detected:
-                    logger.critical(
-                        f"Advanced threat detected from {client_ip}: "
-                        f"Path: {request.url.path}, "
-                        f"Threat Type: {threat_analysis.threat_type}, "
-                        f"Confidence: {threat_analysis.confidence:.2f}"
+                # Check for injection attempts
+                if (security_manager.detect_sql_injection(body_text) or
+                    security_manager.detect_xss(body_text) or
+                    security_manager.detect_command_injection(body_text)):
+                    
+                    client_ip = request.client.host if request.client else 'unknown'
+                    logger.critical(f"Attack attempt detected from {client_ip}: {request.url.path}")
+                    
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Invalid request data"
                     )
-                    
-                    # Record threat pattern
-                    await zero_day_defense.record_threat_pattern(
-                        client_ip,
-                        request.url.path,
-                        threat_analysis
-                    )
-                    
-                    # Check for regular injection attempts
-                    if (security_manager.detect_sql_injection(body_text) or
-                        security_manager.detect_xss(body_text) or
-                        security_manager.detect_command_injection(body_text)):
-                        
-                        # Upgrade threat severity
-                        threat_analysis.confidence = 1.0
-                        threat_analysis.threat_type = "COMBINED_ATTACK"
-                    
-                    # Apply defense measures based on threat confidence
-                    if threat_analysis.confidence > 0.8:
-                        # High confidence threat - block immediately
-                        security_manager.blocked_ips[client_ip] = datetime.now() + timedelta(days=1)
-                        await zero_day_defense.report_high_confidence_threat(client_ip, threat_analysis)
-                        raise HTTPException(
-                            status_code=403,
-                            detail="Access denied due to security violation"
-                        )
-                    elif threat_analysis.confidence > 0.5:
-                        # Medium confidence - record for pattern analysis
-                        await zero_day_defense.analyze_attack_pattern(client_ip, request)
         
         # Validate query parameters
-        for _, value in request.query_params.items():
-            # Query parameters are always strings in FastAPI
-            if (security_manager.detect_sql_injection(value) or
-                security_manager.detect_xss(value) or
-                security_manager.detect_command_injection(value)):
+        for param, value in request.query_params.items():
+            if isinstance(value, str):
+                if (security_manager.detect_sql_injection(value) or
+                    security_manager.detect_xss(value) or
+                    security_manager.detect_command_injection(value)):
                     
                     client_ip = request.client.host if request.client else 'unknown'
                     logger.critical(f"Attack attempt in query params from {client_ip}")
@@ -620,49 +489,20 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         )
 
 # WebSocket authentication helper
-async def get_current_user_websocket(token: Optional[str] = None) -> Dict[str, Any]:
-    """Enhanced WebSocket-compatible user authentication with zero-day protection"""
+async def get_current_user_websocket(token: str = None) -> dict:
+    """WebSocket-compatible user authentication"""
     if not token:
-        logger.warning("WebSocket connection attempt without token")
         raise HTTPException(
             status_code=401,
             detail="Authentication token required"
         )
     
-    # Validate token format and analyze for potential threats
-    token_analysis = await zero_day_defense.analyze_token(token)
-    if token_analysis.is_suspicious:
-        logger.warning(
-            f"Suspicious WebSocket token detected: "
-            f"Analysis Score: {token_analysis.threat_score}"
-        )
-        await zero_day_defense.record_suspicious_token(token, token_analysis)
-        raise HTTPException(
-            status_code=403,
-            detail="Invalid token format"
-        )
-    
     user_data = security_manager.verify_token(token)
     if not user_data:
-        logger.warning("WebSocket authentication failed - invalid token")
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token"
         )
-    
-    # Check user's recent WebSocket activity for anomalies
-    ws_activity = await zero_day_defense.analyze_websocket_activity(user_data["id"])
-    if ws_activity.is_suspicious:
-        logger.warning(
-            f"Suspicious WebSocket activity for user {user_data['id']}: "
-            f"{ws_activity.anomaly_details}"
-        )
-        # Monitor or restrict based on activity
-        if ws_activity.requires_restriction:
-            raise HTTPException(
-                status_code=429,
-                detail="WebSocket connections rate limited"
-            )
     
     return user_data
 

@@ -13,7 +13,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 # Import database configuration
-from .config.database import get_engine, get_session_local, get_database_url
+from .config.database import get_engine, get_session_local
 
 # Create engine and session
 engine = get_engine()
@@ -359,18 +359,4 @@ if os.environ.get('TESTING') != 'yes':
     try:
         create_tables()
     except Exception as e:
-        logger.error(f"Primary database init failed: {e}")
-        # Attempt transparent fallback to local SQLite if not already using it
-        primary_url = get_database_url()
-        if not primary_url.startswith('sqlite'):
-            try:
-                logger.info("Falling back to local SQLite database due to primary DB failure")
-                # Re-point environment variable to force sqlite usage for rest of process
-                os.environ['DATABASE_URL'] = ''  # clear so get_database_url selects sqlite path
-                fallback_engine = get_engine()
-                engine = fallback_engine  # reassign module-level engine
-                SessionLocal.configure(bind=fallback_engine)
-                create_tables()
-                logger.info("Fallback SQLite database initialized successfully")
-            except Exception as inner:
-                logger.critical(f"Fallback SQLite initialization also failed: {inner}")
+        logger.warning(f"Database initialization warning: {e}")
