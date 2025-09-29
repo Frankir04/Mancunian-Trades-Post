@@ -1,0 +1,115 @@
+/* Tailwind CSS directives: ensure PostCSS + tailwindcss plugin processes these. */
+/* stylelint-disable at-rule-no-unknown */
+/* postcss-disable-next-line */
+@tailwind base; /* tailwindcss */
+@tailwind components; /* tailwindcss */  
+@tailwind utilities; /* tailwindcss */
+
+@layer base {
+  :root {
+    --color-bg: 255 255 255;
+    --color-bg-alt: 245 247 250;
+    --color-text: 15 23 42;
+    --color-border: 226 232 240;
+    --color-brand: 11 18 43;
+    --color-accent: 37 99 235;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08);
+  }
+
+  .dark {
+    --color-bg: 15 23 42;
+    --color-bg-alt: 30 41 59;
+    --color-text: 241 245 249;
+    --color-border: 51 65 85;
+    --color-brand: 11 18 43;
+    --color-accent: 96 165 250;
+  }
+
+  html { font-family: theme('fontFamily.sans'); }
+  body { background-color: rgb(var(--color-bg)); color: rgb(var(--color-text)); }
+  h1,h2,h3,h4 { font-family: 'Poppins', system-ui, sans-serif; letter-spacing: -0.5px; }
+  a { text-decoration: none; }
+  a:focus-visible, button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.4); }
+}
+
+@layer utilities {
+  .focus-ring { 
+    outline: none; 
+    box-shadow: 0 0 0 2px rgba(37,99,235,.5), 0 0 0 4px rgba(37,99,235,.2); 
+  }
+  .card { 
+    border-radius: 8px; 
+    background-color: white; 
+    border: 1px solid #e2e8f0; 
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+  }
+  .elevate { box-shadow: var(--shadow-md); }
+  .fade-in { animation: fade-in .3s ease both; }
+  .scale-in { animation: scale-in .25s ease both; }
+}
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 214, 219, 220;
+  --background-end-rgb: 255, 255, 255;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --foreground-rgb: 255, 255, 255;
+    --background-start-rgb: 0, 0, 0;
+    --background-end-rgb: 0, 0, 0;
+  }
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+    rgb(var(--background-start-rgb));
+}
+
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #000;
+  color: white;
+  padding: 8px;
+  z-index: 100;
+  text-decoration: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.skip-link:focus {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.skip-link:focus + main {
+  outline: none;
+}
+
+.nav-link {
+  display: inline-block;
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (min-width: 768px) {
+  .nav-container {
+    display: flex;
+    visibility: visible;
+    opacity: 1;
+  }
+}

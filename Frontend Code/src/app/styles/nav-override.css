@@ -1,0 +1,18 @@
+.nav-link,
+.nav-links {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: flex !important;
+}
+
+@media (max-width: 768px) {
+  .nav-links {
+    display: none !important;
+  }
+}
+
+.mobile-nav.open {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+.DS_Store
+coverage
+
+# Local env files
+.env
+.env.*
+.env.local

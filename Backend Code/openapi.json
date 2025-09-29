@@ -1,0 +1,40 @@
+{
+  "openapi": "3.0.2",
+  "info": {
+    "title": "Mancunian Trades API",
+    "description": "\n        # Mancunian Trades Platform API\n        \n        ## Overview\n        This API powers the Mancunian Trades platform, enabling traders and customers to connect, \n        manage jobs, handle payments, and more.\n        \n        ## Authentication\n        All protected endpoints require a valid JWT token in the Authorization header:\n        `Authorization: Bearer <token>`\n        \n        ## Rate Limiting\n        - API calls are limited to 100 requests per minute per IP\n        - Authentication endpoints are limited to 5 attempts per minute\n        \n        ## Error Handling\n        The API uses standard HTTP status codes and returns error responses in the format:\n        ```json\n        {\n            \"error\": \"Error type\",\n            \"message\": \"Detailed error message\",\n            \"code\": \"ERROR_CODE\"\n        }\n        ```\n        \n        ## Versioning\n        Current API version: v2.1.0\n        ",
+    "version": "2.1.0"
+  },
+  "paths": {},
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "x-ratelimit": {
+    "general": {
+      "rate": 100,
+      "per": 60,
+      "unit": "minute"
+    },
+    "auth": {
+      "rate": 5,
+      "per": 60,
+      "unit": "minute"
+    }
+  }
+}

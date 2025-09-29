@@ -1,0 +1,73 @@
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { requireRole } from '@lib/auth';
+
+// Simple in-memory rate limiter per IP for write endpoints in production.
+const WINDOW_MS = 60_000
+const MAX_REQUESTS = 30
+const hits = new Map<string, { count: number; reset: number }>()
+
+function isWritePath(pathname: string) {
+  return (
+    pathname.startsWith('/api/jobs') ||
+    pathname.startsWith('/api/quotes') ||
+    pathname.startsWith('/api/reviews') ||
+    pathname.startsWith('/api/subscriptions')
+  )
+}
+
+function isProtectedHomePath(pathname: string) {
+  return pathname.startsWith('/homeowners/dashboard')
+}
+
+function isProtectedTraderPath(pathname: string) {
+  return (
+    pathname.startsWith('/traders/dashboard') ||
+    pathname.startsWith('/traders/tools') ||
+    pathname.startsWith('/api/capabilities')
+  )
+}
+
+export async function middleware(req: NextRequest) {
+  const { pathname } = new URL(req.url)
+
+  // Rate limiting in production
+  if (process.env.NODE_ENV === 'production' && isWritePath(pathname)) {
+    const ip = req.ip || req.headers.get('x-forwarded-for') || 'unknown'
+    const now = Date.now()
+    const rec = hits.get(ip as string)
+    if (!rec || rec.reset < now) {
+      hits.set(ip as string, { count: 1, reset: now + WINDOW_MS })
+    } else if (rec.count >= MAX_REQUESTS) {
+      return new NextResponse('Too Many Requests', { status: 429 })
+    } else {
+      rec.count += 1
+    }
+  }
+
+  // Role-based auth protection
+  if (isProtectedHomePath(pathname)) {
+    const session = await requireRole(req, 'homeowner')
+    if (!session) {
+      return NextResponse.redirect(new URL('/homeowners', req.url))
+    }
+  }
+
+  if (isProtectedTraderPath(pathname)) {
+    const session = await requireRole(req, 'trader')
+    if (!session) {
+      return NextResponse.redirect(new URL('/traders', req.url))
+    }
+  }
+
+  return NextResponse.next()
+}
+
+export const config = {
+  matcher: [
+    '/api/:path*',
+    '/homeowners/dashboard/:path*',
+    '/traders/dashboard/:path*',
+    '/traders/tools/:path*'
+  ]
+}

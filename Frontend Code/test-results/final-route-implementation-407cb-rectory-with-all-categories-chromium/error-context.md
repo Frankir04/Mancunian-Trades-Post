@@ -1,0 +1,93 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - navigation "Main" [ref=e3]:
+    - generic [ref=e4]:
+      - link "Mancunian Trades Post - Home" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6] [cursor=pointer]: ⚡
+        - generic [ref=e7] [cursor=pointer]: Mancunian
+      - menubar "Main Menu" [ref=e9]:
+        - menuitem "Homeowners" [ref=e10] [cursor=pointer]:
+          - generic [ref=e11] [cursor=pointer]: 🏠
+          - generic [ref=e12] [cursor=pointer]: Homeowners
+        - menuitem "Traders" [ref=e13] [cursor=pointer]:
+          - generic [ref=e14] [cursor=pointer]: 🔨
+          - generic [ref=e15] [cursor=pointer]: Traders
+        - menuitem "Pricing" [ref=e16] [cursor=pointer]:
+          - generic [ref=e17] [cursor=pointer]: 💰
+          - generic [ref=e18] [cursor=pointer]: Pricing
+        - menuitem "About" [ref=e19] [cursor=pointer]:
+          - generic [ref=e20] [cursor=pointer]: ℹ️
+          - generic [ref=e21] [cursor=pointer]: About
+      - generic [ref=e22]:
+        - generic [ref=e23]:
+          - link "My Jobs" [ref=e24] [cursor=pointer]:
+            - /url: /homeowners/dashboard
+          - link "Dashboard" [ref=e25] [cursor=pointer]:
+            - /url: /trader/dashboard
+          - link "Settings" [ref=e26] [cursor=pointer]:
+            - /url: /settings
+        - generic [ref=e27]:
+          - link "Sign In" [ref=e28] [cursor=pointer]:
+            - /url: /auth/login
+          - link "Get Started" [ref=e29] [cursor=pointer]:
+            - /url: /auth/register
+        - button "Toggle menu" [ref=e30]
+      - generic [ref=e32]:
+        - menu "Main Menu" [ref=e33]:
+          - text: Navigation
+          - menuitem "Homeowners" [ref=e34] [cursor=pointer]:
+            - generic [ref=e35] [cursor=pointer]: 🏠
+            - generic [ref=e36] [cursor=pointer]: Homeowners
+          - menuitem "Traders" [ref=e37] [cursor=pointer]:
+            - generic [ref=e38] [cursor=pointer]: 🔨
+            - generic [ref=e39] [cursor=pointer]: Traders
+          - menuitem "Pricing" [ref=e40] [cursor=pointer]:
+            - generic [ref=e41] [cursor=pointer]: 💰
+            - generic [ref=e42] [cursor=pointer]: Pricing
+          - menuitem "About" [ref=e43] [cursor=pointer]:
+            - generic [ref=e44] [cursor=pointer]: ℹ️
+            - generic [ref=e45] [cursor=pointer]: About
+        - generic [ref=e46]:
+          - generic [ref=e47]: Dashboard
+          - link "My Jobs" [ref=e48] [cursor=pointer]:
+            - /url: /homeowners/dashboard
+            - generic [ref=e49] [cursor=pointer]: My Jobs
+          - link "Dashboard" [ref=e50] [cursor=pointer]:
+            - /url: /trader/dashboard
+            - generic [ref=e51] [cursor=pointer]: Dashboard
+          - link "Settings" [ref=e52] [cursor=pointer]:
+            - /url: /settings
+            - generic [ref=e53] [cursor=pointer]: Settings
+        - generic [ref=e54]:
+          - link "Sign In" [ref=e55] [cursor=pointer]:
+            - /url: /auth/login
+          - link "Get Started" [ref=e56] [cursor=pointer]:
+            - /url: /auth/register
+  - main [ref=e57]:
+    - generic [ref=e59]:
+      - heading "404" [level=1] [ref=e60]
+      - heading "This page could not be found." [level=2] [ref=e62]
+  - contentinfo [ref=e63]:
+    - generic [ref=e65]:
+      - generic [ref=e66]: © 2025 Mancunian Trades Post
+      - generic [ref=e67]: •
+      - link "Privacy" [ref=e68] [cursor=pointer]:
+        - /url: /privacy
+      - generic [ref=e69]: •
+      - link "Terms" [ref=e70] [cursor=pointer]:
+        - /url: /terms
+      - generic [ref=e71]: •
+      - link "Areas" [ref=e72] [cursor=pointer]:
+        - /url: /areas
+      - generic [ref=e73]: •
+      - link "FAQ" [ref=e74] [cursor=pointer]:
+        - /url: /faq
+      - generic [ref=e75]: •
+      - link "About" [ref=e76] [cursor=pointer]:
+        - /url: /about
+```

@@ -1,0 +1,44 @@
+/* Navigation Fix - Ensure all links are clickable */
+.nav-link {
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  position: relative !important;
+  z-index: 9999 !important;
+}
+
+.nav-link:hover {
+  cursor: pointer !important;
+}
+
+/* Force visibility for navigation elements */
+.nav-container,
+.nav-wrapper,
+.nav-center,
+.nav-links,
+.nav-actions {
+  pointer-events: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Ensure desktop navigation is always visible on desktop */
+@media (min-width: 768px) {
+  .nav-links.desktop-only {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  
+  .nav-link {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+
+/* Remove any overlay or z-index conflicts */
+.nav-container * {
+  pointer-events: auto !important;
+}

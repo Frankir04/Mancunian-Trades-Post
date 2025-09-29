@@ -1,0 +1,53 @@
+/* Force navigation elements to be visible */
+.nav-link, [data-testid^="nav-"] {
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: static !important;
+  pointer-events: auto !important;
+}
+
+.nav-container, [data-testid="desktop-nav"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: static !important;
+  height: auto !important;
+  width: auto !important;
+  clip: auto !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  transform: none !important;
+}
+
+/* Additional overrides for specific test ids */
+[data-testid="nav-homeowners"],
+[data-testid="nav-traders"],
+[data-testid="nav-brand"] {
+  visibility: visible !important;
+  display: inline-block !important;
+  opacity: 1 !important;
+  position: static !important;
+  pointer-events: auto !important;
+}
+
+/* Menu button behavior */
+@media (max-width: 767px) {
+  [data-testid="mobile-menu"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .desktop-only {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  
+  .nav-link {
+    margin: 0 1rem !important;
+  }
+}

@@ -1,0 +1,168 @@
+// Prisma schema (indicative, aligns with data-model.md)
+// This is a placeholder for planning; fields may evolve during implementation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  role      String
+  name      String
+  email     String   @unique
+  password  String   // Hashed password for authentication
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  profile   TraderProfile?
+  reviews   Review[] @relation("UserReviews")
+  customers Customer[] // For traders to manage their customers
+  jobs      Job[]      // Jobs created by homeowners
+
+  @@map("users")
+}
+
+model TraderProfile {
+  id                String   @id @default(cuid())
+  user              User     @relation(fields: [userId], references: [id])
+  userId            String   @unique
+  trades            String[]
+  bio               String?
+  coverageRadiusKm  Int
+  serviceAreas      String[]
+  verificationStatus String
+  badges            String[]
+  avgRating         Float    @default(0)
+  reviewCount       Int      @default(0)
+  responseTimeSLO   String?
+  subscription      Subscription?
+  matches           Match[]
+  quotes            Quote[]
+
+  @@map("trader_profiles")
+}
+
+// Customer table for traders to manage their customers
+model Customer {
+  id          Int      @id @default(autoincrement())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String   // Foreign key to Users table
+  name        String
+  address     String
+  phoneNumber String
+  email       String
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, email]) // Prevent duplicate emails per user
+  @@map("customers")
+}
+
+// Parts table for inventory management
+model Part {
+  id          Int     @id @default(autoincrement())
+  productName String
+  productCode String  @unique
+  priceVat    Decimal @db.Decimal(10, 2) // Price including VAT
+  supplier    String  // e.g., "Screwfix", "Toolstation"
+  category    String?
+  description String?
+  inStock     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([productName])
+  @@index([productCode])
+  @@index([supplier])
+  @@index([category])
+  @@index([inStock])
+  @@map("parts")
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  homeowner   User     @relation(fields: [homeownerId], references: [id])
+  homeownerId String
+  trade       String
+  description String
+  address     String
+  lat         Float?
+  lon         Float?
+  budgetMin   Float?
+  budgetMax   Float?
+  urgency     String?
+  media       String[]
+  status      String
+  createdAt   DateTime @default(now())
+  matches     Match[]
+  quotes      Quote[]
+  reviews     Review[]
+
+  @@map("jobs")
+}
+
+model Match {
+  id       String @id @default(cuid())
+  job      Job    @relation(fields: [jobId], references: [id])
+  jobId    String
+  trader   TraderProfile @relation(fields: [traderId], references: [id])
+  traderId String
+  score    Float
+  reasons  String[]
+  createdAt DateTime @default(now())
+
+  @@map("matches")
+}
+
+model Quote {
+  id         String @id @default(cuid())
+  job        Job    @relation(fields: [jobId], references: [id])
+  jobId      String
+  trader     TraderProfile @relation(fields: [traderId], references: [id])
+  traderId   String
+  items      Json
+  currency   String
+  validityDate DateTime
+  notes      String?
+  subtotal   Float
+  tax        Float
+  total      Float
+  status     String
+  createdAt  DateTime @default(now())
+
+  @@map("quotes")
+}
+
+model Review {
+  id         String @id @default(cuid())
+  job        Job    @relation(fields: [jobId], references: [id])
+  jobId      String
+  reviewer   User   @relation("UserReviews", fields: [reviewerId], references: [id])
+  reviewerId String
+  rating     Int
+  comment    String?
+  media      String[]
+  verified   Boolean @default(false)
+  createdAt  DateTime @default(now())
+
+  @@map("reviews")
+}
+
+model Subscription {
+  id                  String @id @default(cuid())
+  trader              TraderProfile @relation(fields: [traderId], references: [id])
+  traderId            String  @unique
+  plan                String
+  status              String
+  renewAt             DateTime?
+  leadAllowanceMonthly Int
+  createdAt           DateTime @default(now())
+
+  @@map("subscriptions")
+}

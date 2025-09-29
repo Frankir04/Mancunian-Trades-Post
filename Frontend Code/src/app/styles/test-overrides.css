@@ -1,0 +1,34 @@
+/* Test environment CSS overrides
+   This file ensures deterministic styling for E2E tests (stable layouts, no animations, consistent spacing)
+*/
+
+/* Disable transitions & animations for stability */
+html[data-test-env='true'] * {
+  transition: none !important;
+  animation: none !important;
+  caret-color: transparent; /* avoid blinking caret diffs */
+}
+
+/* Ensure focus outlines are always visible for accessibility tests */
+html[data-test-env='true'] :focus {
+  outline: 2px solid #3b82f6 !important; /* Tailwind blue-500 */
+  outline-offset: 2px !important;
+}
+
+/* Normalize button heights */
+html[data-test-env='true'] button, 
+html[data-test-env='true'] [role="button"], 
+html[data-test-env='true'] input[type="submit"] {
+  min-height: 40px;
+}
+
+/* Prevent layout shift by forcing scrollbars */
+html[data-test-env='true'] {
+  overflow-y: scroll;
+}
+
+/* Hide any dev-only helper elements */
+html[data-test-env='true'] [data-dev-only="true"] { display: none !important; }
+
+/* Stabilize font rendering */
+html[data-test-env='true'] body { -webkit-font-smoothing: antialiased; }

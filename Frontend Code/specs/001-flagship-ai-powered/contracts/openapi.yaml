@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: Flagship Traders Marketplace API (Contracts)
+  version: 0.1.0
+  description: Contract-first API for jobs, matches, quotes, reviews, profiles, subscriptions, and webhooks.
+servers:
+  - url: https://api.example.com
+paths:
+  /jobs:
+    post:
+      summary: Create a job (homeowner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobCreate'
+      responses:
+        '201':
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+  /jobs/{jobId}/shortlist:
+    get:
+      summary: Get AI-curated shortlist for a job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Shortlist
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId: { type: string }
+                  matches:
+                    type: array
+                    items: { $ref: '#/components/schemas/Match' }
+  /quotes:
+    post:
+      summary: Create a quote (trader)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteCreate' }
+      responses:
+        '201':
+          description: Quote created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+  /quotes/{quoteId}:
+    patch:
+      summary: Update quote status or details
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteUpdate' }
+      responses:
+        '200':
+          description: Quote updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+  /reviews:
+    post:
+      summary: Create a review (homeowner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewCreate' }
+      responses:
+        '201':
+          description: Review created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+  /profiles/{traderId}:
+    get:
+      summary: Get trader profile (public)
+      parameters:
+        - name: traderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Trader profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TraderProfile' }
+  /subscriptions:
+    post:
+      summary: Upsert trader subscription (internal after checkout)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubscriptionUpsert' }
+      responses:
+        '200':
+          description: Subscription saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+  /webhooks/stripe:
+    post:
+      summary: Stripe webhook receiver (billing events)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200': { description: Received }
+
+components:
+  schemas:
+    GeoPoint:
+      type: object
+      properties:
+        lat: { type: number, format: double }
+        lon: { type: number, format: double }
+      required: [lat, lon]
+    BudgetRange:
+      type: object
+      properties:
+        min: { type: number, minimum: 0 }
+        max: { type: number, minimum: 0 }
+      required: [min, max]
+    JobCreate:
+      type: object
+      properties:
+        trade: { type: string }
+        description: { type: string }
+        address: { type: string }
+        geo: { $ref: '#/components/schemas/GeoPoint' }
+        budget: { $ref: '#/components/schemas/BudgetRange' }
+        urgency: { type: string, enum: [Low, Medium, High, Emergency] }
+        media: { type: array, items: { type: string, format: uri } }
+      required: [trade, description, address, budget]
+    Job:
+      allOf:
+        - $ref: '#/components/schemas/JobCreate'
+        - type: object
+          properties:
+            id: { type: string }
+            status: { type: string, enum: [Open, Shortlisted, Awarded, Completed, Cancelled] }
+            createdAt: { type: string, format: date-time }
+    Match:
+      type: object
+      properties:
+        traderId: { type: string }
+        score: { type: number, minimum: 0, maximum: 1 }
+        reasons: { type: array, items: { type: string } }
+      required: [traderId, score, reasons]
+    QuoteItem:
+      type: object
+      properties:
+        description: { type: string }
+        qty: { type: number, minimum: 0 }
+        unitPrice: { type: number, minimum: 0 }
+      required: [description, qty, unitPrice]
+    QuoteCreate:
+      type: object
+      properties:
+        jobId: { type: string }
+        traderId: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/QuoteItem' } }
+        currency: { type: string, example: GBP }
+        validityDate: { type: string, format: date }
+        notes: { type: string }
+      required: [jobId, traderId, items, currency, validityDate]
+    Quote:
+      allOf:
+        - $ref: '#/components/schemas/QuoteCreate'
+        - type: object
+          properties:
+            id: { type: string }
+            subtotal: { type: number, minimum: 0 }
+            tax: { type: number, minimum: 0 }
+            total: { type: number, minimum: 0 }
+            status: { type: string, enum: [Draft, Sent, Accepted, Declined, Expired] }
+            createdAt: { type: string, format: date-time }
+    QuoteUpdate:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/QuoteItem' } }
+        status: { type: string, enum: [Draft, Sent, Accepted, Declined, Expired] }
+        validityDate: { type: string, format: date }
+        notes: { type: string }
+    ReviewCreate:
+      type: object
+      properties:
+        jobId: { type: string }
+        reviewerId: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        media: { type: array, items: { type: string, format: uri } }
+      required: [jobId, reviewerId, rating]
+    Review:
+      allOf:
+        - $ref: '#/components/schemas/ReviewCreate'
+        - type: object
+          properties:
+            id: { type: string }
+            verified: { type: boolean }
+            createdAt: { type: string, format: date-time }
+    TraderProfile:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        trades: { type: array, items: { type: string } }
+        bio: { type: string }
+        coverageRadiusKm: { type: number, minimum: 1, maximum: 100 }
+        serviceAreas: { type: array, items: { type: string } }
+        verificationStatus: { type: string, enum: [Unverified, Pending, Verified, Expired] }
+        badges: { type: array, items: { type: string } }
+        avgRating: { type: number, minimum: 0, maximum: 5 }
+        reviewCount: { type: integer, minimum: 0 }
+        responseTimeSLO: { type: string, example: '<24h' }
+      required: [id, userId, trades]
+    SubscriptionUpsert:
+      type: object
+      properties:
+        traderId: { type: string }
+        plan: { type: string, enum: [Starter, Pro, Elite] }
+        status: { type: string, enum: [Active, PastDue, Canceled, Trialing] }
+        renewAt: { type: string, format: date-time }
+      required: [traderId, plan, status]
+    Subscription:
+      allOf:
+        - $ref: '#/components/schemas/SubscriptionUpsert'
+        - type: object
+          properties:
+            id: { type: string }
+            leadAllowanceMonthly: { type: integer, minimum: 0 }
+            createdAt: { type: string, format: date-time }

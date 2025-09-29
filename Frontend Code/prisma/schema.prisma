@@ -1,0 +1,72 @@
+// Frontend E2E Testing Prisma schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  role          String
+  name          String
+  email         String        @unique
+  password      String
+  phone         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  traderProfile TraderProfile?
+
+  @@map("users")
+}
+
+model TraderProfile {
+  id                String   @id @default(cuid())
+  user              User     @relation(fields: [userId], references: [id])
+  userId            String   @unique
+  trades            String    // Store as comma-separated values for SQLite
+  rating            Float?   @default(0)
+  bio               String?
+  coverageRadiusKm  Int     @default(10)
+  serviceAreas      String   // Store as comma-separated values for SQLite
+  verificationStatus String  @default("unverified")
+  badges           String   // Store as comma-separated values for SQLite
+  verified         Boolean  @default(false)
+
+  @@map("trader_profiles")
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  email       String
+  phone       String?
+  address     String
+  postcode    String?
+  city        String?  @default("Manchester")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("customers")
+}
+
+model Part {
+  id            String   @id @default(cuid())
+  userId        String
+  productName   String
+  productCode   String   @unique
+  description   String?
+  supplier      String
+  category      String?
+  priceVat      Float
+  inStock       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("parts")
+}
